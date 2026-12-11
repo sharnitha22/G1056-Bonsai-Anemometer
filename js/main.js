@@ -6,6 +6,9 @@ const GAME_WIDTH = 960;
 const GAME_HEIGHT = 540;
 
 let animationFrame = 0;
+let selectedTowerIndex = 0;
+
+const ROTATION_STEP = Math.PI / 12;
 
 const clouds = [
     { x: 100, y: 75, speed: 0.25, size: 1 },
@@ -13,12 +16,34 @@ const clouds = [
     { x: 750, y: 65, speed: 0.3, size: 1.1 }
 ];
 
-// THREE ANEMOMETER TOWERS
+// ANEMOMETER TOWERS
 const towers = [
     { x: 220, y: 350, speed: 1, angle: 0, size: 1 },
     { x: 480, y: 280, speed: 2, angle: 0, size: 1.1 },
     { x: 750, y: 350, speed: 3, angle: 0, size: 1 }
 ];
+
+// KEYBOARD CONTROLS
+document.addEventListener("keydown", function(event) {
+    if (event.repeat) return;
+
+    const key = event.key.toLowerCase();
+
+    // Select tower 1, 2 or 3
+    if (key === "1" || key === "2" || key === "3") {
+        selectedTowerIndex = Number(key) - 1;
+    }
+
+    // Rotate selected rotor left
+    if (key === "q") {
+        towers[selectedTowerIndex].angle -= ROTATION_STEP;
+    }
+
+    // Rotate selected rotor right
+    if (key === "e") {
+        towers[selectedTowerIndex].angle += ROTATION_STEP;
+    }
+});
 
 // SKY
 function drawSky() {
@@ -58,7 +83,7 @@ function updateClouds() {
     });
 }
 
-// DISTANT HILLS
+// HILLS
 function drawHills() {
     ctx.fillStyle = "#8dbb85";
     ctx.beginPath();
@@ -71,7 +96,7 @@ function drawHills() {
     ctx.fill();
 }
 
-// TERRACE
+// TERRACES
 function drawTerrace(x, y, width, height) {
     ctx.fillStyle = "#79543a";
     ctx.fillRect(x, y, width, height);
@@ -83,7 +108,7 @@ function drawTerrace(x, y, width, height) {
     ctx.fillRect(x, y + height - 8, width, 8);
 }
 
-// TREE
+// TREES
 function drawTree(x, y, size) {
     ctx.save();
     ctx.translate(x, y);
@@ -118,7 +143,7 @@ function drawTowerBase(x, y) {
     ctx.fillRect(x - 5, y - 12, 10, 12);
 }
 
-// THREE-CUP ROTOR
+// ROTOR
 function drawRotor(x, y, angle, size) {
     ctx.save();
     ctx.translate(x, y);
@@ -131,14 +156,13 @@ function drawRotor(x, y, angle, size) {
     ctx.arc(0, 0, 7, 0, Math.PI * 2);
     ctx.fill();
 
-    // Three arms and cups
+    // Three rotor arms and cups
     for (let i = 0; i < 3; i++) {
         const cupAngle = (Math.PI * 2 / 3) * i;
 
         const armX = Math.cos(cupAngle) * 35;
         const armY = Math.sin(cupAngle) * 35;
 
-        // Rotor arm
         ctx.strokeStyle = "#555d57";
         ctx.lineWidth = 4;
         ctx.beginPath();
@@ -146,7 +170,6 @@ function drawRotor(x, y, angle, size) {
         ctx.lineTo(armX, armY);
         ctx.stroke();
 
-        // Cup stem
         ctx.strokeStyle = "#777f78";
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -157,7 +180,6 @@ function drawRotor(x, y, angle, size) {
         );
         ctx.stroke();
 
-        // Cup
         ctx.save();
         ctx.translate(
             armX + Math.cos(cupAngle) * 12,
@@ -181,13 +203,23 @@ function drawRotor(x, y, angle, size) {
     ctx.restore();
 }
 
-// COMPLETE ANEMOMETER TOWER
+// DRAW TOWER
 function drawTower(tower, index) {
     const x = tower.x;
     const y = tower.y;
     const rotorY = y - 105;
+    const isSelected = index === selectedTowerIndex;
 
     ctx.save();
+
+    // Selection highlight
+    if (isSelected) {
+        ctx.strokeStyle = "#ffe45c";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(x, y - 55, 53, 100, 0, 0, Math.PI * 2);
+        ctx.stroke();
+    }
 
     // Tower shadow
     ctx.fillStyle = "rgba(30, 45, 30, 0.18)";
@@ -206,26 +238,23 @@ function drawTower(tower, index) {
     ctx.fillStyle = "#555f5b";
     ctx.fillRect(x - 9, rotorY - 8, 18, 9);
 
-    // Three-cup rotor
-    drawRotor(
-        x,
-        rotorY - 12,
-        tower.angle,
-        tower.size
-    );
+    // Rotor
+    drawRotor(x, rotorY - 12, tower.angle, tower.size);
 
-    // Tower base
+    // Base
     drawTowerBase(x, y);
 
-    // Correct wind labels: 1, 2, 3
+    // Tower label
     ctx.fillStyle = "#263d31";
     ctx.font = "bold 13px Arial";
     ctx.textAlign = "center";
-    ctx.fillText(
-        "WIND " + (index + 1),
-        x,
-        rotorY - 62
-    );
+    ctx.fillText("WIND " + (index + 1), x, rotorY - 62);
+
+    if (isSelected) {
+        ctx.fillStyle = "#fff2a6";
+        ctx.font = "bold 12px Arial";
+        ctx.fillText("SELECTED", x, y + 25);
+    }
 
     ctx.restore();
 }
@@ -257,32 +286,59 @@ function drawFlowers() {
     });
 }
 
-// COMPLETE GAME ENVIRONMENT
+// CONTROL INFORMATION
+function drawControlPanel() {
+    const selectedTower = towers[selectedTowerIndex];
+
+    const degrees = Math.round(
+        ((selectedTower.angle * 180 / Math.PI) % 360 + 360) % 360
+    );
+
+    ctx.fillStyle = "rgba(28, 48, 38, 0.88)";
+    ctx.fillRect(15, 15, 275, 105);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "left";
+    ctx.font = "bold 16px Arial";
+    ctx.fillText("ROTOR CONTROLS", 28, 39);
+
+    ctx.font = "13px Arial";
+    ctx.fillText("1 / 2 / 3 : Select tower", 28, 62);
+    ctx.fillText("Q : Rotate left    E : Rotate right", 28, 83);
+
+    ctx.fillStyle = "#ffe45c";
+    ctx.font = "bold 14px Arial";
+    ctx.fillText(
+        "Tower " + (selectedTowerIndex + 1) +
+        " Angle: " + degrees + "°",
+        28,
+        105
+    );
+}
+
+// COMPLETE ENVIRONMENT
 function drawEnvironment() {
     drawSky();
     updateClouds();
     drawHills();
 
-    // Background trees
     drawTree(90, 315, 0.8);
     drawTree(865, 300, 0.9);
 
-    // Bonsai terraces
     drawTerrace(35, 355, 300, 95);
     drawTerrace(300, 285, 370, 85);
     drawTerrace(625, 355, 300, 95);
 
-    // Draw all anemometer towers
     towers.forEach((tower, index) => {
         drawTower(tower, index);
     });
 
-    // Decorative trees
     drawTree(110, 355, 0.55);
     drawTree(550, 285, 0.5);
     drawTree(830, 355, 0.55);
 
     drawFlowers();
+    drawControlPanel();
 }
 
 // MAIN GAME LOOP
@@ -295,7 +351,7 @@ function gameLoop() {
     updatePlayer();
     drawPlayer();
 
-    // Rotate anemometer cups
+    // Natural rotor movement
     towers.forEach(tower => {
         tower.angle += 0.015 * tower.speed;
     });
