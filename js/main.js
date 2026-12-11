@@ -1,10 +1,8 @@
 
 // G1056 - BONSAI ANEMOMETER
-// PHASE 11: Wind speed calculation
-// PHASE 12: Wind gauge equalization
-// PHASE 13: Limited move budget
-// PHASE 14: Exact-match move refunds
-// PHASE 15: Branch-knot obstacles
+// PHASE 16: Guided Level 1
+// PHASE 17: Advanced Level 2
+// Includes Phases 11-15 gameplay systems
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -21,40 +19,15 @@ const restartButton = document.getElementById("restartButton");
 
 const ROTATION_STEP = 30;
 const TARGET_WIND_SPEED = 4.0;
-const MAX_MOVES = 12;
 
+let currentLevel = 1;
 let selectedTowerIndex = 0;
-let movesLeft = MAX_MOVES;
-let gameStarted = true;
+let movesLeft = 12;
 let gameWon = false;
 let gameLost = false;
 
-const towers = [
-    {
-        x: 220,
-        y: 350,
-        angle: 0,
-        name: "TOWER 1",
-        knotAngles: []
-    },
-    {
-        x: 480,
-        y: 280,
-        angle: 90,
-        name: "TOWER 2",
-        knotAngles: [60]
-    },
-    {
-        x: 750,
-        y: 350,
-        angle: 270,
-        name: "TOWER 3",
-        knotAngles: []
-    }
-];
-
-// A tower can earn its exact-match refund only once.
-const refundedTowers = new Set();
+let towers = [];
+let refundedTowers = new Set();
 
 const clouds = [
     { x: 100, y: 80, speed: 0.25, size: 1 },
@@ -62,7 +35,73 @@ const clouds = [
     { x: 750, y: 65, speed: 0.22, size: 1.1 }
 ];
 
-// ---------- ANGLE HELPERS ----------
+const levelSettings = {
+    1: {
+        moves: 12,
+        title: "Guided Starter",
+        description: "Learn to balance three wind towers.",
+        towers: [
+            { x: 220, y: 350, angle: 0, name: "TOWER 1", knotAngles: [] },
+            { x: 480, y: 280, angle: 90, name: "TOWER 2", knotAngles: [60] },
+            { x: 750, y: 350, angle: 270, name: "TOWER 3", knotAngles: [] }
+        ]
+    },
+
+    2: {
+        moves: 9,
+        title: "Advanced Wind Challenge",
+        description: "Balance four towers while avoiding branch knots.",
+        towers: [
+            { x: 130, y: 350, angle: 30, name: "TOWER 1", knotAngles: [] },
+            { x: 360, y: 280, angle: 90, name: "TOWER 2", knotAngles: [60] },
+            { x: 610, y: 280, angle: 270, name: "TOWER 3", knotAngles: [240] },
+            { x: 840, y: 350, angle: 330, name: "TOWER 4", knotAngles: [] }
+        ]
+    }
+};
+
+// ---------- LEVEL SETUP ----------
+
+function loadLevel(level) {
+    currentLevel = level;
+
+    const settings = levelSettings[level];
+
+    towers = settings.towers.map(tower => ({
+        ...tower,
+        windSpeed: calculateWindSpeed(tower.angle)
+    }));
+
+    selectedTowerIndex = 0;
+    movesLeft = settings.moves;
+
+    refundedTowers = new Set();
+
+    gameWon = false;
+    gameLost = false;
+
+    levelNumberElement.textContent = currentLevel;
+    movesLeftElement.textContent = movesLeft;
+    windStatusElement.textContent = "NOT BALANCED";
+
+    startButton.textContent = "Start Game";
+
+    if (level === 1) {
+        gameMessageElement.textContent =
+            "WELCOME! Select Tower 2 and press Q three times. Select Tower 3 and press E three times.";
+    } else {
+        gameMessageElement.textContent =
+            "ADVANCED LEVEL! Four towers, 9 moves. Avoid the branch knots and balance every gauge.";
+    }
+
+    updateWindInformation();
+}
+
+function restartGame() {
+    loadLevel(currentLevel);
+}
+
+// ---------- ANGLE AND OBSTACLE HELPERS ----------
 
 function normalizeAngle(angle) {
     return ((angle % 360) + 360) % 360;
@@ -72,10 +111,10 @@ function isKnotAngle(tower, angle) {
     return tower.knotAngles.includes(normalizeAngle(angle));
 }
 
-// ---------- PHASE 13, 14 AND 15: GAMEPLAY ----------
+// ---------- ROTOR CONTROLS ----------
 
 function rotateSelectedTower(direction) {
-    if (!gameStarted || gameWon || gameLost) return;
+    if (gameWon || gameLost) return;
 
     if (movesLeft <= 0) {
         loseGame();
@@ -88,22 +127,19 @@ function rotateSelectedTower(direction) {
         tower.angle + direction * ROTATION_STEP
     );
 
-    // Branch-knot collision check.
+    // A branch knot blocks this rotor position.
     if (isKnotAngle(tower, nextAngle)) {
         gameMessageElement.textContent =
-            "Branch knot blocks this angle! Try rotating the other way.";
-
+            "BRANCH KNOT! That angle is blocked. Try the opposite direction.";
         return;
     }
 
-    // Spend one move for a successful rotation.
     movesLeft--;
-
     tower.angle = nextAngle;
 
     const speed = calculateWindSpeed(tower.angle);
 
-    // Exact-match refund: once per tower.
+    // Refund one move when this tower first reaches the exact target.
     if (
         Math.abs(speed - TARGET_WIND_SPEED) < 0.001 &&
         !refundedTowers.has(selectedTowerIndex)
@@ -112,7 +148,7 @@ function rotateSelectedTower(direction) {
         movesLeft++;
 
         gameMessageElement.textContent =
-            tower.name + " reached exactly 4.0! One move refunded.";
+            tower.name + " reached the exact target! One move refunded.";
     } else {
         gameMessageElement.textContent =
             tower.name + " rotated to " + tower.angle + " degrees.";
@@ -121,18 +157,19 @@ function rotateSelectedTower(direction) {
     updateWindInformation();
 }
 
-// ---------- KEYBOARD CONTROLS ----------
+// ---------- KEYBOARD INPUT ----------
 
 document.addEventListener("keydown", function(event) {
     const key = event.key.toLowerCase();
 
-    if (["1", "2", "3", "q", "e"].includes(key)) {
+    if (["1", "2", "3", "4", "q", "e"].includes(key)) {
         event.preventDefault();
     }
 
-    if (key === "1") selectedTowerIndex = 0;
-    if (key === "2") selectedTowerIndex = 1;
-    if (key === "3") selectedTowerIndex = 2;
+    if (key === "1" && towers.length >= 1) selectedTowerIndex = 0;
+    if (key === "2" && towers.length >= 2) selectedTowerIndex = 1;
+    if (key === "3" && towers.length >= 3) selectedTowerIndex = 2;
+    if (key === "4" && towers.length >= 4) selectedTowerIndex = 3;
 
     if (key === "q" && !event.repeat) {
         rotateSelectedTower(-1);
@@ -145,7 +182,7 @@ document.addEventListener("keydown", function(event) {
     updateWindInformation();
 });
 
-// ---------- MOUSE TOWER SELECTION ----------
+// ---------- MOUSE INPUT ----------
 
 canvas.addEventListener("click", function(event) {
     const rect = canvas.getBoundingClientRect();
@@ -168,92 +205,90 @@ canvas.addEventListener("click", function(event) {
             selectedTowerIndex = index;
 
             gameMessageElement.textContent =
-                tower.name + " selected. Use Q and E to rotate.";
+                tower.name + " selected. Use Q or E to rotate.";
 
             updateWindInformation();
         }
     });
 });
 
-// ---------- START AND RESTART ----------
+// ---------- BUTTONS ----------
 
 startButton.addEventListener("click", function() {
-    if (gameWon || gameLost) {
+    if (gameWon && currentLevel === 1) {
+        loadLevel(2);
+        return;
+    }
+
+    if (gameWon && currentLevel === 2) {
+        gameMessageElement.textContent =
+            "Congratulations! You completed both adventure levels.";
+        return;
+    }
+
+    if (gameLost) {
         restartGame();
         return;
     }
 
-    gameStarted = true;
-
     gameMessageElement.textContent =
-        "Game started! Balance all three towers within 12 moves.";
-
-    updateWindInformation();
+        "Game active! Balance every wind gauge to complete this level.";
 });
 
 restartButton.addEventListener("click", restartGame);
-
-function restartGame() {
-    towers[0].angle = 0;
-    towers[1].angle = 90;
-    towers[2].angle = 270;
-
-    selectedTowerIndex = 0;
-    movesLeft = MAX_MOVES;
-
-    refundedTowers.clear();
-
-    gameStarted = true;
-    gameWon = false;
-    gameLost = false;
-
-    gameMessageElement.textContent =
-        "New game! Avoid the branch knot and balance all wind gauges.";
-
-    updateWindInformation();
-}
 
 // ---------- WIN AND LOSE ----------
 
 function winGame() {
     gameWon = true;
+    windStatusElement.textContent = "BALANCED";
 
-    gameMessageElement.textContent =
-        "AMAZING! All three wind gauges are exactly equal. You win!";
+    if (currentLevel === 1) {
+        gameMessageElement.textContent =
+            "LEVEL 1 COMPLETE! Click Start Game to unlock the advanced Level 2.";
+        startButton.textContent = "Unlock Level 2";
+    } else {
+        gameMessageElement.textContent =
+            "VICTORY! You completed Level 2 and mastered the Bonsai Anemometer!";
+        startButton.textContent = "Completed!";
+    }
 }
 
 function loseGame() {
     gameLost = true;
 
+    windStatusElement.textContent = "FAILED";
+
     gameMessageElement.textContent =
-        "OUT OF MOVES! Restart the game and try another route.";
+        "OUT OF MOVES! Click Restart to try this level again.";
 }
 
-// ---------- PHASE 12: WIND INFORMATION ----------
+// ---------- WIND INFORMATION ----------
 
 function updateWindInformation() {
+    if (!towers.length) return;
+
     const result = getWindStatus(towers);
 
     result.speeds.forEach((speed, index) => {
         towers[index].windSpeed = speed;
     });
 
-    levelNumberElement.textContent = "1";
+    levelNumberElement.textContent = currentLevel;
     movesLeftElement.textContent = movesLeft;
 
     if (result.allEqual) {
-        windStatusElement.textContent = "BALANCED";
-
         if (!gameWon) {
             winGame();
         }
-
         return;
     }
 
+    if (gameLost) return;
+
     windStatusElement.textContent = "NOT BALANCED";
 
-    if (!gameWon && !gameLost && movesLeft <= 0) {
+    if (movesLeft <= 0) {
         loseGame();
     }
 }
@@ -286,7 +321,7 @@ function drawBackground() {
         drawCloud(cloud.x, cloud.y, cloud.size);
     });
 
-    // Distant hills
+    // Hills
     ctx.fillStyle = "#8dbb85";
     ctx.beginPath();
     ctx.moveTo(0, 300);
@@ -300,14 +335,15 @@ function drawBackground() {
     ctx.fillStyle = "#547b45";
     ctx.fillRect(0, 420, GAME_WIDTH, 120);
 
-    // Bonsai terraces
+    // Terraces
     drawTerrace(20, 355, 300, 35);
     drawTerrace(300, 285, 370, 35);
     drawTerrace(625, 355, 315, 35);
 
-    drawTree(100, 350, 0.8);
+    // Trees
+    drawTree(70, 350, 0.7);
     drawTree(390, 280, 0.7);
-    drawTree(850, 350, 0.85);
+    drawTree(850, 350, 0.8);
 
     drawFlowers();
 }
@@ -379,11 +415,9 @@ function drawFlowers() {
 // ---------- ANEMOMETER TOWERS ----------
 
 function drawTower(tower, index) {
-    const baseY = tower.y;
-    const rotorY = baseY - 75;
+    const rotorY = tower.y - 75;
     const isSelected = index === selectedTowerIndex;
 
-    // Selection highlight
     if (isSelected) {
         ctx.strokeStyle = "#ffcf45";
         ctx.lineWidth = 4;
@@ -393,13 +427,13 @@ function drawTower(tower, index) {
         ctx.stroke();
     }
 
-    // Tower pole
+    // Pole
     ctx.fillStyle = "#604832";
     ctx.fillRect(tower.x - 6, rotorY, 12, 105);
 
-    // Tower base
+    // Base
     ctx.fillStyle = "#493c2e";
-    ctx.fillRect(tower.x - 25, baseY + 25, 50, 12);
+    ctx.fillRect(tower.x - 25, tower.y + 25, 50, 12);
 
     // Rotor
     ctx.save();
@@ -434,30 +468,27 @@ function drawTower(tower, index) {
     ctx.arc(tower.x, rotorY, 9, 0, Math.PI * 2);
     ctx.fill();
 
-    // Branch knot obstacle marker
     drawBranchKnots(tower, rotorY);
 
-    // Tower name
+    // Labels
     ctx.fillStyle = "#173d2a";
-    ctx.font = "bold 15px Arial";
     ctx.textAlign = "center";
-    ctx.fillText(tower.name, tower.x, baseY + 58);
+    ctx.font = "bold 14px Arial";
+    ctx.fillText(tower.name, tower.x, tower.y + 58);
 
-    // Angle
-    ctx.font = "13px Arial";
-    ctx.fillText("ANGLE: " + tower.angle + "°", tower.x, baseY + 76);
+    ctx.font = "12px Arial";
+    ctx.fillText("ANGLE: " + tower.angle + "°", tower.x, tower.y + 76);
 
-    // Refund indicator
     if (refundedTowers.has(index)) {
         ctx.fillStyle = "#176a36";
-        ctx.font = "bold 12px Arial";
-        ctx.fillText("+1 REFUND", tower.x, baseY + 94);
+        ctx.font = "bold 11px Arial";
+        ctx.fillText("+1 REFUND", tower.x, tower.y + 94);
     }
 
     drawWindGauge(tower, rotorY + 42);
 }
 
-// ---------- PHASE 15: BRANCH-KNOT DRAWING ----------
+// ---------- BRANCH-KNOT OBSTACLES ----------
 
 function drawBranchKnots(tower, rotorY) {
     tower.knotAngles.forEach(angle => {
@@ -466,17 +497,14 @@ function drawBranchKnots(tower, rotorY) {
         const knotX = tower.x + Math.cos(radians) * 57;
         const knotY = rotorY + Math.sin(radians) * 57;
 
-        // Knot branch
         ctx.strokeStyle = "#754326";
         ctx.lineWidth = 7;
-        ctx.lineCap = "round";
 
         ctx.beginPath();
         ctx.moveTo(knotX - 8, knotY + 8);
         ctx.lineTo(knotX + 8, knotY - 8);
         ctx.stroke();
 
-        // Knot leaves
         ctx.fillStyle = "#a64d38";
 
         ctx.beginPath();
@@ -485,7 +513,6 @@ function drawBranchKnots(tower, rotorY) {
 
         ctx.fillStyle = "#fff4dd";
         ctx.font = "bold 10px Arial";
-        ctx.textAlign = "center";
         ctx.fillText("!", knotX, knotY + 4);
     });
 }
@@ -503,7 +530,7 @@ function drawWindGauge(tower, y) {
     ctx.strokeRect(tower.x - 43, y, 86, 30);
 
     ctx.fillStyle = "#173d2a";
-    ctx.font = "bold 14px Arial";
+    ctx.font = "bold 13px Arial";
     ctx.textAlign = "center";
     ctx.fillText("WIND " + speed.toFixed(1), tower.x, y + 20);
 }
@@ -512,7 +539,7 @@ function drawWindGauge(tower, y) {
 
 function drawControlPanel() {
     ctx.fillStyle = "rgba(20, 48, 34, 0.9)";
-    ctx.fillRect(15, 15, 355, 115);
+    ctx.fillRect(15, 15, 365, 130);
 
     ctx.fillStyle = "#ffffff";
     ctx.textAlign = "left";
@@ -520,13 +547,14 @@ function drawControlPanel() {
     ctx.fillText("BONSAI ANEMOMETER", 30, 40);
 
     ctx.font = "13px Arial";
-    ctx.fillText("1 / 2 / 3 - Select tower", 30, 62);
-    ctx.fillText("Q - Rotate left   E - Rotate right", 30, 82);
-    ctx.fillText("Moves remaining: " + movesLeft, 30, 102);
-    ctx.fillText("Target wind speed: 4.0", 30, 120);
+    ctx.fillText("LEVEL " + currentLevel + ": " + levelSettings[currentLevel].title, 30, 62);
+    ctx.fillText("1 / 2 / 3 / 4 - Select tower", 30, 84);
+    ctx.fillText("Q - Rotate left    E - Rotate right", 30, 104);
+    ctx.fillText("Moves remaining: " + movesLeft, 30, 124);
+    ctx.fillText("Target wind: 4.0", 220, 124);
 }
 
-// ---------- PLAYER AND GAME DRAWING ----------
+// ---------- PLAYER ----------
 
 function drawGame() {
     ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
@@ -552,5 +580,5 @@ function drawGame() {
 
 // ---------- INITIALIZE ----------
 
-updateWindInformation();
+loadLevel(1);
 drawGame();
