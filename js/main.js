@@ -1,365 +1,393 @@
 
+// G1056 - BONSAI ANEMOMETER
+// PHASE 11: Wind speed calculation
+// PHASE 12: Wind gauge equalization
+
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 const GAME_WIDTH = 960;
 const GAME_HEIGHT = 540;
 
-let animationFrame = 0;
-let selectedTowerIndex = 0;
+const levelNumberElement = document.getElementById("levelNumber");
+const movesLeftElement = document.getElementById("movesLeft");
+const windStatusElement = document.getElementById("windStatus");
+const gameMessageElement = document.getElementById("gameMessage");
+const startButton = document.getElementById("startButton");
+const restartButton = document.getElementById("restartButton");
 
-const ROTATION_STEP = Math.PI / 12;
+let selectedTowerIndex = 0;
+let gameStarted = true;
+let gameWon = false;
+
+const ROTATION_STEP = 30;
+
+const towers = [
+    { x: 220, y: 350, angle: 0, name: "TOWER 1" },
+    { x: 480, y: 280, angle: 90, name: "TOWER 2" },
+    { x: 750, y: 350, angle: 270, name: "TOWER 3" }
+];
 
 const clouds = [
-    { x: 100, y: 75, speed: 0.25, size: 1 },
+    { x: 100, y: 80, speed: 0.25, size: 1 },
     { x: 420, y: 110, speed: 0.18, size: 0.8 },
-    { x: 750, y: 65, speed: 0.3, size: 1.1 }
+    { x: 750, y: 65, speed: 0.22, size: 1.1 }
 ];
 
-// ANEMOMETER TOWERS
-const towers = [
-    { x: 220, y: 350, speed: 1, angle: 0, size: 1 },
-    { x: 480, y: 280, speed: 2, angle: 0, size: 1.1 },
-    { x: 750, y: 350, speed: 3, angle: 0, size: 1 }
-];
+// ---------- GAME CONTROLS ----------
 
-// KEYBOARD CONTROLS
+function normalizeAngle(angle) {
+    return ((angle % 360) + 360) % 360;
+}
+
+function rotateSelectedTower(direction) {
+    if (!gameStarted || gameWon) return;
+
+    const tower = towers[selectedTowerIndex];
+
+    tower.angle = normalizeAngle(
+        tower.angle + direction * ROTATION_STEP
+    );
+
+    updateWindInformation();
+}
+
 document.addEventListener("keydown", function(event) {
-    if (event.repeat) return;
-
     const key = event.key.toLowerCase();
 
-    // Select tower 1, 2 or 3
-    if (key === "1" || key === "2" || key === "3") {
-        selectedTowerIndex = Number(key) - 1;
+    if (["1", "2", "3", "q", "e"].includes(key)) {
+        event.preventDefault();
     }
 
-    // Rotate selected rotor left
-    if (key === "q") {
-        towers[selectedTowerIndex].angle -= ROTATION_STEP;
+    if (key === "1") selectedTowerIndex = 0;
+    if (key === "2") selectedTowerIndex = 1;
+    if (key === "3") selectedTowerIndex = 2;
+
+    if (key === "q" && !event.repeat) {
+        rotateSelectedTower(-1);
     }
 
-    // Rotate selected rotor right
-    if (key === "e") {
-        towers[selectedTowerIndex].angle += ROTATION_STEP;
+    if (key === "e" && !event.repeat) {
+        rotateSelectedTower(1);
     }
+
+    updateWindInformation();
 });
 
-// SKY
-function drawSky() {
+// Click a tower to select it.
+canvas.addEventListener("click", function(event) {
+    const rect = canvas.getBoundingClientRect();
+
+    const mouseX = (event.clientX - rect.left) *
+        (canvas.width / rect.width);
+    const mouseY = (event.clientY - rect.top) *
+        (canvas.height / rect.height);
+
+    towers.forEach((tower, index) => {
+        const distance = Math.hypot(
+            mouseX - tower.x,
+            mouseY - (tower.y - 75)
+        );
+
+        if (distance < 65) {
+            selectedTowerIndex = index;
+            updateWindInformation();
+        }
+    });
+});
+
+startButton.addEventListener("click", function() {
+    gameStarted = true;
+    gameMessageElement.textContent =
+        "Game started! Select a tower and balance all three wind gauges.";
+    updateWindInformation();
+});
+
+restartButton.addEventListener("click", restartGame);
+
+function restartGame() {
+    towers[0].angle = 0;
+    towers[1].angle = 90;
+    towers[2].angle = 270;
+
+    selectedTowerIndex = 0;
+    gameStarted = true;
+    gameWon = false;
+
+    gameMessageElement.textContent =
+        "Rotate the towers until all wind gauges show the same speed.";
+
+    updateWindInformation();
+}
+
+// ---------- PHASE 12: WIND GAUGES ----------
+
+function updateWindInformation() {
+    const result = getWindStatus(towers);
+
+    result.speeds.forEach((speed, index) => {
+        towers[index].windSpeed = speed;
+    });
+
+    levelNumberElement.textContent = "1";
+    movesLeftElement.textContent = "--";
+
+    if (result.allEqual) {
+        windStatusElement.textContent = "BALANCED";
+        gameMessageElement.textContent =
+            "Excellent! All three wind gauges are equal. You solved Level 1!";
+        gameWon = true;
+    } else {
+        windStatusElement.textContent = "NOT BALANCED";
+
+        if (!gameWon) {
+            gameMessageElement.textContent =
+                "Keep adjusting the rotors until all three wind speeds match.";
+        }
+    }
+}
+
+// ---------- BACKGROUND ----------
+
+function drawBackground() {
     const sky = ctx.createLinearGradient(0, 0, 0, GAME_HEIGHT);
-    sky.addColorStop(0, "#87c9d5");
-    sky.addColorStop(1, "#d7edcf");
+    sky.addColorStop(0, "#9bd8df");
+    sky.addColorStop(1, "#e2efc9");
 
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
-}
 
-// CLOUDS
-function drawCloud(x, y, size) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(size, size);
-
-    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    // Sun
+    ctx.fillStyle = "#ffe58a";
     ctx.beginPath();
-    ctx.arc(0, 0, 20, 0, Math.PI * 2);
-    ctx.arc(25, -10, 25, 0, Math.PI * 2);
-    ctx.arc(50, 0, 20, 0, Math.PI * 2);
+    ctx.arc(830, 95, 38, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.restore();
-}
-
-function updateClouds() {
+    // Clouds
     clouds.forEach(cloud => {
         cloud.x += cloud.speed;
 
         if (cloud.x > GAME_WIDTH + 70) {
-            cloud.x = -80;
+            cloud.x = -70;
         }
 
         drawCloud(cloud.x, cloud.y, cloud.size);
     });
-}
 
-// HILLS
-function drawHills() {
+    // Distant hills
     ctx.fillStyle = "#8dbb85";
     ctx.beginPath();
     ctx.moveTo(0, 300);
-    ctx.quadraticCurveTo(180, 170, 350, 300);
-    ctx.quadraticCurveTo(550, 180, 720, 290);
-    ctx.quadraticCurveTo(850, 200, 960, 280);
+    ctx.quadraticCurveTo(220, 170, 420, 300);
+    ctx.quadraticCurveTo(690, 160, 960, 290);
     ctx.lineTo(960, 540);
     ctx.lineTo(0, 540);
     ctx.fill();
+
+    // Ground
+    ctx.fillStyle = "#547b45";
+    ctx.fillRect(0, 420, GAME_WIDTH, 120);
+
+    // Bonsai terraces
+    drawTerrace(20, 355, 300, 35);
+    drawTerrace(300, 285, 370, 35);
+    drawTerrace(625, 355, 315, 35);
+
+    drawTree(100, 350, 0.8);
+    drawTree(390, 280, 0.7);
+    drawTree(850, 350, 0.85);
+
+    drawFlowers();
 }
 
-// TERRACES
+function drawCloud(x, y, scale) {
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.beginPath();
+    ctx.arc(x, y, 20 * scale, 0, Math.PI * 2);
+    ctx.arc(x + 23 * scale, y - 10 * scale, 25 * scale, 0, Math.PI * 2);
+    ctx.arc(x + 48 * scale, y, 19 * scale, 0, Math.PI * 2);
+    ctx.fill();
+}
+
 function drawTerrace(x, y, width, height) {
-    ctx.fillStyle = "#79543a";
+    ctx.fillStyle = "#815d3d";
     ctx.fillRect(x, y, width, height);
 
-    ctx.fillStyle = "#a4bd72";
-    ctx.fillRect(x, y, width, 12);
+    ctx.fillStyle = "#4c783f";
+    ctx.fillRect(x, y, width, 9);
 
-    ctx.fillStyle = "#5d3d2d";
-    ctx.fillRect(x, y + height - 8, width, 8);
+    ctx.strokeStyle = "#a77a4c";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x, y, width, height);
 }
 
-// TREES
-function drawTree(x, y, size) {
+function drawTree(x, y, scale) {
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(size, size);
+    ctx.scale(scale, scale);
 
     ctx.fillStyle = "#68452d";
-    ctx.fillRect(-7, -45, 14, 55);
+    ctx.fillRect(-7, -65, 14, 65);
 
-    ctx.fillStyle = "#315f3b";
+    ctx.strokeStyle = "#68452d";
+    ctx.lineWidth = 7;
     ctx.beginPath();
-    ctx.arc(0, -55, 30, 0, Math.PI * 2);
-    ctx.arc(-20, -42, 22, 0, Math.PI * 2);
-    ctx.arc(20, -42, 22, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(0, -35);
+    ctx.lineTo(-25, -58);
+    ctx.moveTo(0, -45);
+    ctx.lineTo(25, -70);
+    ctx.stroke();
 
-    ctx.fillStyle = "#477e4c";
+    ctx.fillStyle = "#286b43";
     ctx.beginPath();
-    ctx.arc(-8, -65, 15, 0, Math.PI * 2);
+    ctx.arc(-25, -65, 23, 0, Math.PI * 2);
+    ctx.arc(0, -85, 28, 0, Math.PI * 2);
+    ctx.arc(26, -78, 23, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
 }
 
-// TOWER BASE
-function drawTowerBase(x, y) {
-    ctx.fillStyle = "#4b453d";
-    ctx.beginPath();
-    ctx.ellipse(x, y, 23, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
+function drawFlowers() {
+    for (let i = 0; i < 18; i++) {
+        const x = 25 + i * 53;
+        const y = 440 + (i % 3) * 18;
 
-    ctx.fillStyle = "#77756b";
-    ctx.fillRect(x - 5, y - 12, 10, 12);
-}
-
-// ROTOR
-function drawRotor(x, y, angle, size) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle);
-    ctx.scale(size, size);
-
-    // Central hub
-    ctx.fillStyle = "#d6a84c";
-    ctx.beginPath();
-    ctx.arc(0, 0, 7, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Three rotor arms and cups
-    for (let i = 0; i < 3; i++) {
-        const cupAngle = (Math.PI * 2 / 3) * i;
-
-        const armX = Math.cos(cupAngle) * 35;
-        const armY = Math.sin(cupAngle) * 35;
-
-        ctx.strokeStyle = "#555d57";
-        ctx.lineWidth = 4;
+        ctx.fillStyle = i % 2 === 0 ? "#f4d6e8" : "#fff0a8";
         ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(armX, armY);
-        ctx.stroke();
-
-        ctx.strokeStyle = "#777f78";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(armX, armY);
-        ctx.lineTo(
-            armX + Math.cos(cupAngle) * 9,
-            armY + Math.sin(cupAngle) * 9
-        );
-        ctx.stroke();
-
-        ctx.save();
-        ctx.translate(
-            armX + Math.cos(cupAngle) * 12,
-            armY + Math.sin(cupAngle) * 12
-        );
-        ctx.rotate(cupAngle);
-
-        ctx.fillStyle = "#e6e1ce";
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 12, 8, 0, -Math.PI / 2, Math.PI / 2);
-        ctx.lineTo(-3, 0);
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
         ctx.fill();
-
-        ctx.strokeStyle = "#8c927f";
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        ctx.restore();
     }
-
-    ctx.restore();
 }
 
-// DRAW TOWER
-function drawTower(tower, index) {
-    const x = tower.x;
-    const y = tower.y;
-    const rotorY = y - 105;
-    const isSelected = index === selectedTowerIndex;
+// ---------- ANEMOMETER TOWERS ----------
 
-    ctx.save();
+function drawTower(tower, index) {
+    const baseY = tower.y;
+    const rotorY = baseY - 75;
+    const isSelected = index === selectedTowerIndex;
 
     // Selection highlight
     if (isSelected) {
-        ctx.strokeStyle = "#ffe45c";
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#ffcf45";
+        ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.ellipse(x, y - 55, 53, 100, 0, 0, Math.PI * 2);
+        ctx.arc(tower.x, rotorY, 53, 0, Math.PI * 2);
         ctx.stroke();
     }
 
-    // Tower shadow
-    ctx.fillStyle = "rgba(30, 45, 30, 0.18)";
-    ctx.beginPath();
-    ctx.ellipse(x + 12, y + 2, 24, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // Tower pole
+    ctx.fillStyle = "#604832";
+    ctx.fillRect(tower.x - 6, rotorY, 12, 105);
 
-    // Metal pole
-    ctx.fillStyle = "#737e79";
-    ctx.fillRect(x - 4, rotorY, 8, y - rotorY);
-
-    ctx.fillStyle = "#b8c2b9";
-    ctx.fillRect(x - 3, rotorY, 2, y - rotorY);
-
-    // Rotor support
-    ctx.fillStyle = "#555f5b";
-    ctx.fillRect(x - 9, rotorY - 8, 18, 9);
+    // Tower base
+    ctx.fillStyle = "#493c2e";
+    ctx.fillRect(tower.x - 25, baseY + 25, 50, 12);
 
     // Rotor
-    drawRotor(x, rotorY - 12, tower.angle, tower.size);
+    ctx.save();
+    ctx.translate(tower.x, rotorY);
+    ctx.rotate(tower.angle * Math.PI / 180);
 
-    // Base
-    drawTowerBase(x, y);
+    ctx.strokeStyle = "#e6e9e2";
+    ctx.lineWidth = 6;
+    ctx.lineCap = "round";
 
-    // Tower label
-    ctx.fillStyle = "#263d31";
-    ctx.font = "bold 13px Arial";
-    ctx.textAlign = "center";
-    ctx.fillText("WIND " + (index + 1), x, rotorY - 62);
+    for (let i = 0; i < 3; i++) {
+        ctx.rotate((Math.PI * 2) / 3);
 
-    if (isSelected) {
-        ctx.fillStyle = "#fff2a6";
-        ctx.font = "bold 12px Arial";
-        ctx.fillText("SELECTED", x, y + 25);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -34);
+        ctx.stroke();
+
+        ctx.fillStyle = "#d9e3e1";
+        ctx.beginPath();
+        ctx.ellipse(0, -39, 10, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
     }
 
     ctx.restore();
+
+    // Rotor centre
+    ctx.fillStyle = "#e4b94e";
+    ctx.beginPath();
+    ctx.arc(tower.x, rotorY, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tower name
+    ctx.fillStyle = "#173d2a";
+    ctx.font = "bold 15px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(tower.name, tower.x, baseY + 58);
+
+    // Angle label
+    ctx.font = "13px Arial";
+    ctx.fillText("ANGLE: " + tower.angle + "°", tower.x, baseY + 76);
+
+    drawWindGauge(tower, rotorY + 42);
 }
 
-// FLOWERS
-function drawFlowers() {
-    const flowerPositions = [
-        [80, 410],
-        [150, 340],
-        [380, 410],
-        [570, 340],
-        [850, 410],
-        [910, 350]
-    ];
+// ---------- WIND GAUGE DISPLAY ----------
 
-    flowerPositions.forEach(([x, y], index) => {
-        ctx.fillStyle = "#477a42";
-        ctx.fillRect(x - 1, y, 2, 10);
+function drawWindGauge(tower, y) {
+    const speed = tower.windSpeed ?? calculateWindSpeed(tower.angle);
 
-        ctx.fillStyle = index % 2 === 0 ? "#e9a8bd" : "#f4d47c";
-        ctx.beginPath();
-        ctx.arc(x, y, 5, 0, Math.PI * 2);
-        ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.92)";
+    ctx.fillRect(tower.x - 43, y, 86, 30);
 
-        ctx.fillStyle = "#e9c34d";
-        ctx.beginPath();
-        ctx.arc(x, y, 2, 0, Math.PI * 2);
-        ctx.fill();
-    });
+    ctx.strokeStyle = "#345c3c";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(tower.x - 43, y, 86, 30);
+
+    ctx.fillStyle = "#173d2a";
+    ctx.font = "bold 14px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("WIND " + speed.toFixed(1), tower.x, y + 20);
 }
 
-// CONTROL INFORMATION
+// ---------- CONTROL PANEL ----------
+
 function drawControlPanel() {
-    const selectedTower = towers[selectedTowerIndex];
-
-    const degrees = Math.round(
-        ((selectedTower.angle * 180 / Math.PI) % 360 + 360) % 360
-    );
-
-    ctx.fillStyle = "rgba(28, 48, 38, 0.88)";
-    ctx.fillRect(15, 15, 275, 105);
+    ctx.fillStyle = "rgba(20, 48, 34, 0.88)";
+    ctx.fillRect(15, 15, 330, 92);
 
     ctx.fillStyle = "#ffffff";
     ctx.textAlign = "left";
     ctx.font = "bold 16px Arial";
-    ctx.fillText("ROTOR CONTROLS", 28, 39);
+    ctx.fillText("BONSAI ANEMOMETER", 30, 40);
 
     ctx.font = "13px Arial";
-    ctx.fillText("1 / 2 / 3 : Select tower", 28, 62);
-    ctx.fillText("Q : Rotate left    E : Rotate right", 28, 83);
-
-    ctx.fillStyle = "#ffe45c";
-    ctx.font = "bold 14px Arial";
-    ctx.fillText(
-        "Tower " + (selectedTowerIndex + 1) +
-        " Angle: " + degrees + "°",
-        28,
-        105
-    );
+    ctx.fillText("1 / 2 / 3  - Select tower", 30, 62);
+    ctx.fillText("Q - Rotate left     E - Rotate right", 30, 82);
+    ctx.fillText("Selected: " + towers[selectedTowerIndex].name, 30, 100);
 }
 
-// COMPLETE ENVIRONMENT
-function drawEnvironment() {
-    drawSky();
-    updateClouds();
-    drawHills();
+// ---------- PLAYER AND GAME DRAWING ----------
 
-    drawTree(90, 315, 0.8);
-    drawTree(865, 300, 0.9);
+function drawGame() {
+    ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
-    drawTerrace(35, 355, 300, 95);
-    drawTerrace(300, 285, 370, 85);
-    drawTerrace(625, 355, 300, 95);
+    drawBackground();
 
     towers.forEach((tower, index) => {
         drawTower(tower, index);
     });
 
-    drawTree(110, 355, 0.55);
-    drawTree(550, 285, 0.5);
-    drawTree(830, 355, 0.55);
-
-    drawFlowers();
     drawControlPanel();
+
+    if (typeof updatePlayer === "function") {
+        updatePlayer();
+    }
+
+    if (typeof drawPlayer === "function") {
+        drawPlayer();
+    }
+
+    requestAnimationFrame(drawGame);
 }
 
-// MAIN GAME LOOP
-function gameLoop() {
-    ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+// ---------- START GAME ----------
 
-    drawEnvironment();
-
-    // Existing player functions
-    updatePlayer();
-    drawPlayer();
-
-    // Natural rotor movement
-    towers.forEach(tower => {
-        tower.angle += 0.015 * tower.speed;
-    });
-
-    animationFrame++;
-
-    requestAnimationFrame(gameLoop);
-}
-
-// START GAME
-gameLoop();
+updateWindInformation();
+drawGame();
