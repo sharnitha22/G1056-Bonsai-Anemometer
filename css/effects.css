@@ -1,0 +1,70 @@
+/* PHASE 18: VISUAL EFFECTS */
+
+#gameCanvas.bonsai-canvas-effects {
+    transition: filter 0.3s ease, box-shadow 0.3s ease;
+    box-shadow: 0 0 12px rgba(91, 150, 95, 0.25);
+}
+
+#gameCanvas.bonsai-canvas-effects:hover {
+    box-shadow: 0 0 20px rgba(91, 150, 95, 0.5);
+}
+
+/* PHASE 19: VICTORY SCREEN FEEDBACK */
+
+.game-container.game-won #gameMessage {
+    color: #155b2d;
+    background: #d9f5dc;
+    border: 2px solid #48a45c;
+    border-radius: 10px;
+    padding: 14px;
+    font-weight: bold;
+    animation: victoryPulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes victoryPulse {
+    from {
+        box-shadow: 0 0 4px rgba(44, 145, 65, 0.2);
+    }
+    to {
+        box-shadow: 0 0 18px rgba(44, 145, 65, 0.55);
+    }
+}
+
+/* PHASE 19: GAME-OVER FEEDBACK */
+
+.game-container.game-lost #gameMessage {
+    color: #8a2525;
+    background: #ffe1df;
+    border: 2px solid #c85c52;
+    border-radius: 10px;
+    padding: 14px;
+    font-weight: bold;
+    animation: failurePulse 0.7s ease-in-out;
+}
+
+@keyframes failurePulse {
+    0% {
+        transform: translateX(0);
+    }
+    25% {
+        transform: translateX(-4px);
+    }
+    50% {
+        transform: translateX(4px);
+    }
+    75% {
+        transform: translateX(-2px);
+    }
+    100% {
+        transform: translateX(0);
+    }
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+    #gameCanvas,
+    #gameMessage {
+        animation: none !important;
+        transition: none !important;
+    }
+}

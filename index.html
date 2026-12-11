@@ -1,14 +1,18 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>G1056 - Bonsai Anemometer</title>
+
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/effects.css">
 </head>
+
 <body>
     <main class="game-container">
+
         <header class="game-header">
             <h1>G1056 - Bonsai Anemometer</h1>
             <p>Balance the wind across the bonsai terraces!</p>
@@ -19,10 +23,12 @@
                 <span>LEVEL</span>
                 <strong id="levelNumber">1</strong>
             </div>
+
             <div class="info-box">
                 <span>MOVES LEFT</span>
-                <strong id="movesLeft">--</strong>
+                <strong id="movesLeft">12</strong>
             </div>
+
             <div class="info-box">
                 <span>WIND STATUS</span>
                 <strong id="windStatus">Not balanced</strong>
@@ -38,15 +44,19 @@
             <button id="restartButton">Restart</button>
         </section>
 
-        <p id="gameMessage">Select a tower and rotate its rotor to balance the wind.</p>
+        <p id="gameMessage">
+            Select a tower and rotate its rotor to balance the wind.
+        </p>
 
         <footer>
             <p>G1056 - Bonsai Anemometer | Adventure Game</p>
         </footer>
+
     </main>
 
     <script src="js/player.js"></script>
     <script src="js/wind.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/effects.js"></script>
 </body>
 </html>
