@@ -1,87 +1,52 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>G1056: Bonsai Anemometer</title>
-
+    <title>G1056 - Bonsai Anemometer</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
-
 <body>
-
     <main class="game-container">
-
         <header class="game-header">
-            <h1>G1056: BONSAI ANEMOMETER</h1>
-            <p class="subtitle">A Miniature Wind Adventure</p>
+            <h1>G1056 - Bonsai Anemometer</h1>
+            <p>Balance the wind across the bonsai terraces!</p>
         </header>
 
         <section class="game-info">
-
             <div class="info-box">
                 <span>LEVEL</span>
-                <h2 id="levelNumber">01</h2>
+                <strong id="levelNumber">1</strong>
             </div>
-
             <div class="info-box">
                 <span>MOVES LEFT</span>
-                <h2 id="movesLeft">20</h2>
+                <strong id="movesLeft">--</strong>
             </div>
-
             <div class="info-box">
                 <span>WIND STATUS</span>
-                <h2 id="windStatus">CALM</h2>
+                <strong id="windStatus">Not balanced</strong>
             </div>
-
         </section>
 
-        <section class="game-screen">
-
-            <div class="game-intro">
-                <h2>Welcome, Wind Explorer!</h2>
-                <p>
-                    Explore the bonsai terraces and restore
-                    harmony to every wind tower.
-                </p>
-            </div>
-
-            <canvas id="gameCanvas" width="960" height="540">
-                Your browser does not support HTML5 Canvas.
-            </canvas>
-
-        </section>
+        <canvas id="gameCanvas" width="960" height="540">
+            Your browser does not support HTML5 Canvas.
+        </canvas>
 
         <section class="game-controls">
-            <button id="startButton" type="button">
-                START ADVENTURE
-            </button>
-
-            <button id="restartButton" type="button">
-                RESTART
-            </button>
+            <button id="startButton">Start Game</button>
+            <button id="restartButton">Restart</button>
         </section>
 
-        <section class="game-message">
-            <p id="gameMessage">
-                Use arrow keys or WASD to move your character.
-            </p>
-        </section>
+        <p id="gameMessage">Select a tower and rotate its rotor to balance the wind.</p>
 
-        <footer class="game-footer">
-            <p>G1056: Bonsai Anemometer | 2D Adventure Game</p>
+        <footer>
+            <p>G1056 - Bonsai Anemometer | Adventure Game</p>
         </footer>
-
     </main>
 
-    <!-- Player Character -->
     <script src="js/player.js"></script>
-
-    <!-- Main Game Engine -->
+    <script src="js/wind.js"></script>
     <script src="js/main.js"></script>
-
 </body>
 </html>
