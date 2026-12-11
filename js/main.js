@@ -1,9 +1,4 @@
 
-/* ==========================================
-   G1056 - BONSAI ANEMOMETER
-   PHASE 08: GAME ENGINE + PLAYER
-========================================== */
-
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -14,50 +9,38 @@ let animationFrame = 0;
 
 const clouds = [
     { x: 100, y: 75, speed: 0.25, size: 1 },
-    { x: 430, y: 110, speed: 0.18, size: 0.8 },
-    { x: 760, y: 65, speed: 0.22, size: 1.1 }
+    { x: 420, y: 110, speed: 0.18, size: 0.8 },
+    { x: 750, y: 65, speed: 0.3, size: 1.1 }
 ];
 
+// THREE ANEMOMETER TOWERS
 const towers = [
-    { x: 190, y: 295, speed: 1 },
-    { x: 480, y: 245, speed: 1 },
-    { x: 760, y: 300, speed: 1 }
+    { x: 220, y: 350, speed: 1, angle: 0, size: 1 },
+    { x: 480, y: 280, speed: 2, angle: 0, size: 1.1 },
+    { x: 750, y: 350, speed: 3, angle: 0, size: 1 }
 ];
 
-// DRAW SKY
+// SKY
 function drawSky() {
     const sky = ctx.createLinearGradient(0, 0, 0, GAME_HEIGHT);
-
-    sky.addColorStop(0, "#8cc8df");
-    sky.addColorStop(0.65, "#c8e6c0");
-    sky.addColorStop(1, "#8db879");
+    sky.addColorStop(0, "#87c9d5");
+    sky.addColorStop(1, "#d7edcf");
 
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
-
-    ctx.beginPath();
-    ctx.arc(820, 95, 42, 0, Math.PI * 2);
-    ctx.fillStyle = "#ffe99b";
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(820, 95, 34, 0, Math.PI * 2);
-    ctx.fillStyle = "#fff5c4";
-    ctx.fill();
 }
 
-// DRAW CLOUDS
-function drawCloud(x, y, scale) {
+// CLOUDS
+function drawCloud(x, y, size) {
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(scale, scale);
+    ctx.scale(size, size);
 
-    ctx.fillStyle = "rgba(255,255,255,0.85)";
-
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
     ctx.beginPath();
-    ctx.arc(0, 10, 22, 0, Math.PI * 2);
-    ctx.arc(25, 0, 28, 0, Math.PI * 2);
-    ctx.arc(52, 12, 21, 0, Math.PI * 2);
+    ctx.arc(0, 0, 20, 0, Math.PI * 2);
+    ctx.arc(25, -10, 25, 0, Math.PI * 2);
+    ctx.arc(50, 0, 20, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -75,184 +58,229 @@ function updateClouds() {
     });
 }
 
-// DRAW HILLS
+// DISTANT HILLS
 function drawHills() {
-    ctx.fillStyle = "#729e73";
-
+    ctx.fillStyle = "#8dbb85";
     ctx.beginPath();
-    ctx.moveTo(0, 280);
-    ctx.quadraticCurveTo(180, 145, 360, 280);
-    ctx.quadraticCurveTo(560, 140, 750, 270);
-    ctx.quadraticCurveTo(860, 190, 960, 260);
-    ctx.lineTo(960, 390);
-    ctx.lineTo(0, 390);
-    ctx.closePath();
+    ctx.moveTo(0, 300);
+    ctx.quadraticCurveTo(180, 170, 350, 300);
+    ctx.quadraticCurveTo(550, 180, 720, 290);
+    ctx.quadraticCurveTo(850, 200, 960, 280);
+    ctx.lineTo(960, 540);
+    ctx.lineTo(0, 540);
     ctx.fill();
 }
 
-// DRAW TERRACE
+// TERRACE
 function drawTerrace(x, y, width, height) {
-    ctx.fillStyle = "#79553b";
+    ctx.fillStyle = "#79543a";
     ctx.fillRect(x, y, width, height);
 
-    ctx.fillStyle = "#4f9a4d";
-    ctx.fillRect(x, y, width, 15);
+    ctx.fillStyle = "#a4bd72";
+    ctx.fillRect(x, y, width, 12);
 
-    ctx.fillStyle = "#91c76c";
-    ctx.fillRect(x, y, width, 5);
-
-    ctx.fillStyle = "#a57b52";
-
-    for (let i = 0; i < width; i += 32) {
-        ctx.fillRect(x + i, y + 28, 5, 4);
-    }
-
-    ctx.strokeStyle = "#4c3829";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(x, y, width, height);
+    ctx.fillStyle = "#5d3d2d";
+    ctx.fillRect(x, y + height - 8, width, 8);
 }
 
-// DRAW TREE
-function drawTree(x, y, scale = 1) {
+// TREE
+function drawTree(x, y, size) {
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(scale, scale);
+    ctx.scale(size, size);
 
-    ctx.fillStyle = "#79502f";
-    ctx.fillRect(-7, -55, 14, 58);
+    ctx.fillStyle = "#68452d";
+    ctx.fillRect(-7, -45, 14, 55);
 
-    ctx.strokeStyle = "#79502f";
-    ctx.lineWidth = 8;
-
+    ctx.fillStyle = "#315f3b";
     ctx.beginPath();
-    ctx.moveTo(0, -30);
-    ctx.lineTo(-30, -55);
-    ctx.moveTo(0, -42);
-    ctx.lineTo(30, -65);
-    ctx.stroke();
+    ctx.arc(0, -55, 30, 0, Math.PI * 2);
+    ctx.arc(-20, -42, 22, 0, Math.PI * 2);
+    ctx.arc(20, -42, 22, 0, Math.PI * 2);
+    ctx.fill();
 
-    const foliage = [
-        [-30, -60, 27],
-        [0, -88, 34],
-        [30, -70, 26],
-        [0, -52, 25]
-    ];
-
-    foliage.forEach(([fx, fy, radius]) => {
-        ctx.beginPath();
-        ctx.arc(fx, fy, radius, 0, Math.PI * 2);
-        ctx.fillStyle = "#287443";
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(fx - 7, fy - 8, radius * 0.55, 0, Math.PI * 2);
-        ctx.fillStyle = "#70b85d";
-        ctx.fill();
-    });
-
-    ctx.restore();
-}
-
-// DRAW WIND TOWER
-function drawTower(x, y, speed, index) {
-    ctx.save();
-
-    ctx.fillStyle = "#70513a";
-    ctx.fillRect(x - 5, y, 10, 75);
-
-    ctx.fillStyle = "#3e6842";
-    ctx.fillRect(x - 19, y + 68, 38, 9);
-
-    const angle = animationFrame * 0.035 * speed;
-
-    ctx.translate(x, y);
-    ctx.rotate(angle);
-
-    ctx.strokeStyle = "#493b2b";
-    ctx.lineWidth = 4;
-
+    ctx.fillStyle = "#477e4c";
     ctx.beginPath();
-    ctx.moveTo(0, -29);
-    ctx.lineTo(0, 29);
-    ctx.moveTo(-29, 0);
-    ctx.lineTo(29, 0);
-    ctx.stroke();
-
-    const cups = [
-        [0, -30],
-        [30, 0],
-        [0, 30],
-        [-30, 0]
-    ];
-
-    cups.forEach(([cx, cy]) => {
-        ctx.beginPath();
-        ctx.arc(cx, cy, 8, 0, Math.PI * 2);
-        ctx.fillStyle = "#e8e5d1";
-        ctx.fill();
-        ctx.strokeStyle = "#75664e";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-    });
-
-    ctx.beginPath();
-    ctx.arc(0, 0, 7, 0, Math.PI * 2);
-    ctx.fillStyle = "#d7a84d";
+    ctx.arc(-8, -65, 15, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
-
-    ctx.fillStyle = "#173b24";
-    ctx.font = "bold 14px Arial";
-    ctx.textAlign = "center";
-    ctx.fillText("TOWER " + (index + 1), x, y + 98);
 }
 
-// DRAW FLOWERS
+// TOWER BASE
+function drawTowerBase(x, y) {
+    ctx.fillStyle = "#4b453d";
+    ctx.beginPath();
+    ctx.ellipse(x, y, 23, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#77756b";
+    ctx.fillRect(x - 5, y - 12, 10, 12);
+}
+
+// THREE-CUP ROTOR
+function drawRotor(x, y, angle, size) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.scale(size, size);
+
+    // Central hub
+    ctx.fillStyle = "#d6a84c";
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Three arms and cups
+    for (let i = 0; i < 3; i++) {
+        const cupAngle = (Math.PI * 2 / 3) * i;
+
+        const armX = Math.cos(cupAngle) * 35;
+        const armY = Math.sin(cupAngle) * 35;
+
+        // Rotor arm
+        ctx.strokeStyle = "#555d57";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(armX, armY);
+        ctx.stroke();
+
+        // Cup stem
+        ctx.strokeStyle = "#777f78";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(armX, armY);
+        ctx.lineTo(
+            armX + Math.cos(cupAngle) * 9,
+            armY + Math.sin(cupAngle) * 9
+        );
+        ctx.stroke();
+
+        // Cup
+        ctx.save();
+        ctx.translate(
+            armX + Math.cos(cupAngle) * 12,
+            armY + Math.sin(cupAngle) * 12
+        );
+        ctx.rotate(cupAngle);
+
+        ctx.fillStyle = "#e6e1ce";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 12, 8, 0, -Math.PI / 2, Math.PI / 2);
+        ctx.lineTo(-3, 0);
+        ctx.fill();
+
+        ctx.strokeStyle = "#8c927f";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    ctx.restore();
+}
+
+// COMPLETE ANEMOMETER TOWER
+function drawTower(tower, index) {
+    const x = tower.x;
+    const y = tower.y;
+    const rotorY = y - 105;
+
+    ctx.save();
+
+    // Tower shadow
+    ctx.fillStyle = "rgba(30, 45, 30, 0.18)";
+    ctx.beginPath();
+    ctx.ellipse(x + 12, y + 2, 24, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Metal pole
+    ctx.fillStyle = "#737e79";
+    ctx.fillRect(x - 4, rotorY, 8, y - rotorY);
+
+    ctx.fillStyle = "#b8c2b9";
+    ctx.fillRect(x - 3, rotorY, 2, y - rotorY);
+
+    // Rotor support
+    ctx.fillStyle = "#555f5b";
+    ctx.fillRect(x - 9, rotorY - 8, 18, 9);
+
+    // Three-cup rotor
+    drawRotor(
+        x,
+        rotorY - 12,
+        tower.angle,
+        tower.size
+    );
+
+    // Tower base
+    drawTowerBase(x, y);
+
+    // Correct wind labels: 1, 2, 3
+    ctx.fillStyle = "#263d31";
+    ctx.font = "bold 13px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(
+        "WIND " + (index + 1),
+        x,
+        rotorY - 62
+    );
+
+    ctx.restore();
+}
+
+// FLOWERS
 function drawFlowers() {
-    const flowers = [
-        [90, 330],
-        [360, 395],
-        [600, 330],
-        [875, 395],
-        [280, 460],
-        [700, 460]
+    const flowerPositions = [
+        [80, 410],
+        [150, 340],
+        [380, 410],
+        [570, 340],
+        [850, 410],
+        [910, 350]
     ];
 
-    flowers.forEach(([x, y]) => {
-        ctx.fillStyle = "#f5d76e";
+    flowerPositions.forEach(([x, y], index) => {
+        ctx.fillStyle = "#477a42";
+        ctx.fillRect(x - 1, y, 2, 10);
+
+        ctx.fillStyle = index % 2 === 0 ? "#e9a8bd" : "#f4d47c";
         ctx.beginPath();
         ctx.arc(x, y, 5, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = "#fff3dc";
+        ctx.fillStyle = "#e9c34d";
         ctx.beginPath();
-        ctx.arc(x + 5, y - 3, 4, 0, Math.PI * 2);
+        ctx.arc(x, y, 2, 0, Math.PI * 2);
         ctx.fill();
     });
 }
 
-// DRAW ENVIRONMENT
+// COMPLETE GAME ENVIRONMENT
 function drawEnvironment() {
     drawSky();
     updateClouds();
     drawHills();
 
-    drawTerrace(300, 285, 370, 48);
-    drawTerrace(35, 355, 300, 55);
-    drawTerrace(625, 355, 300, 55);
-    drawTerrace(180, 455, 600, 55);
+    // Background trees
+    drawTree(90, 315, 0.8);
+    drawTree(865, 300, 0.9);
 
-    drawTree(125, 350, 0.8);
-    drawTree(390, 280, 0.65);
-    drawTree(650, 350, 0.75);
-    drawTree(850, 350, 0.8);
-    drawTree(275, 450, 0.65);
-    drawTree(720, 450, 0.65);
+    // Bonsai terraces
+    drawTerrace(35, 355, 300, 95);
+    drawTerrace(300, 285, 370, 85);
+    drawTerrace(625, 355, 300, 95);
 
+    // Draw all anemometer towers
     towers.forEach((tower, index) => {
-        drawTower(tower.x, tower.y, tower.speed, index);
+        drawTower(tower, index);
     });
+
+    // Decorative trees
+    drawTree(110, 355, 0.55);
+    drawTree(550, 285, 0.5);
+    drawTree(830, 355, 0.55);
 
     drawFlowers();
 }
@@ -263,9 +291,14 @@ function gameLoop() {
 
     drawEnvironment();
 
-    // Update and draw player
+    // Existing player functions
     updatePlayer();
     drawPlayer();
+
+    // Rotate anemometer cups
+    towers.forEach(tower => {
+        tower.angle += 0.015 * tower.speed;
+    });
 
     animationFrame++;
 
@@ -274,5 +307,3 @@ function gameLoop() {
 
 // START GAME
 gameLoop();
-
-console.log("Bonsai Anemometer - Phase 08 loaded!");
