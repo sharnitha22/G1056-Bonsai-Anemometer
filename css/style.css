@@ -1,0 +1,209 @@
+
+/* =====================================
+   G1056 - BONSAI ANEMOMETER
+   MAIN GAME DESIGN
+===================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #081b13, #173d2a, #0b2418);
+    font-family: Arial, sans-serif;
+    color: #ffffff;
+    overflow-x: hidden;
+}
+
+/* MAIN CONTAINER */
+
+.game-container {
+    width: 95%;
+    max-width: 1150px;
+    margin: 25px auto;
+    padding: 25px;
+    background: rgba(12, 35, 24, 0.95);
+    border: 2px solid #527d4f;
+    border-radius: 18px;
+    box-shadow: 0 0 35px rgba(0, 0, 0, 0.5);
+}
+
+/* HEADER */
+
+.game-header {
+    text-align: center;
+    padding: 20px 10px 30px;
+}
+
+.game-header h1 {
+    font-size: clamp(25px, 4vw, 42px);
+    color: #c4ef9a;
+    letter-spacing: 3px;
+    text-shadow: 0 0 15px rgba(164, 225, 111, 0.4);
+}
+
+.subtitle {
+    margin-top: 12px;
+    color: #d2e8c1;
+    font-size: 17px;
+    letter-spacing: 2px;
+}
+
+/* GAME INFORMATION */
+
+.game-info {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.info-box {
+    background: linear-gradient(145deg, #254c32, #163723);
+    padding: 18px;
+    border: 1px solid #719b5d;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.info-box span {
+    color: #b8d9a0;
+    font-size: 13px;
+    letter-spacing: 2px;
+}
+
+.info-box h2 {
+    margin-top: 10px;
+    color: #e1f7b8;
+    font-size: 27px;
+}
+
+/* GAME SCREEN */
+
+.game-screen {
+    background: #142b20;
+    border: 2px solid #6b9954;
+    border-radius: 14px;
+    padding: 20px;
+}
+
+.game-intro {
+    text-align: center;
+    margin-bottom: 18px;
+}
+
+.game-intro h2 {
+    color: #c7ed9e;
+    font-size: 25px;
+    margin-bottom: 10px;
+}
+
+.game-intro p {
+    color: #d1dfca;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+/* CANVAS */
+
+#gameCanvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 960px;
+    margin: auto;
+    background: #a6c987;
+    border: 3px solid #8caf69;
+    border-radius: 10px;
+}
+
+/* BUTTONS */
+
+.game-controls {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin: 25px 0;
+}
+
+.game-controls button {
+    padding: 15px 30px;
+    border: none;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #9bd36b, #548b3e);
+    color: #102412;
+    font-size: 15px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+.game-controls button:hover {
+    transform: translateY(-3px);
+    background: linear-gradient(135deg, #c5f59a, #79b75a);
+    box-shadow: 0 5px 18px rgba(147, 217, 105, 0.3);
+}
+
+.game-controls button:active {
+    transform: scale(0.96);
+}
+
+/* GAME MESSAGE */
+
+.game-message {
+    text-align: center;
+    padding: 15px;
+    background: #24452d;
+    border-radius: 9px;
+    border: 1px solid #628b4f;
+}
+
+.game-message p {
+    color: #e1f4c9;
+    font-size: 16px;
+}
+
+/* FOOTER */
+
+.game-footer {
+    text-align: center;
+    margin-top: 25px;
+    color: #a8c49b;
+    font-size: 13px;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 600px) {
+
+    .game-container {
+        width: 96%;
+        padding: 12px;
+    }
+
+    .game-info {
+        gap: 7px;
+    }
+
+    .info-box {
+        padding: 12px 5px;
+    }
+
+    .info-box h2 {
+        font-size: 20px;
+    }
+
+    .info-box span {
+        font-size: 10px;
+    }
+
+    .game-controls button {
+        width: 100%;
+    }
+
+}
