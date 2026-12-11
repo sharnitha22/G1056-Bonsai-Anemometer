@@ -1,8 +1,14 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="description"
+        content="G1056 Bonsai Anemometer is an adventure game where you balance wind across miniature bonsai terraces."
+    >
 
     <title>G1056 - Bonsai Anemometer</title>
 
@@ -11,52 +17,124 @@
 </head>
 
 <body>
-    <main class="game-container">
+    <main class="game-container" aria-labelledby="gameTitle">
 
+        <!-- Game heading -->
         <header class="game-header">
-            <h1>G1056 - Bonsai Anemometer</h1>
+            <h1 id="gameTitle">G1056 - Bonsai Anemometer</h1>
             <p>Balance the wind across the bonsai terraces!</p>
         </header>
 
-        <section class="game-info">
+        <!-- Live game information -->
+        <section
+            class="game-info"
+            aria-label="Current game information"
+        >
             <div class="info-box">
                 <span>LEVEL</span>
-                <strong id="levelNumber">1</strong>
+                <strong id="levelNumber" aria-label="Current level">1</strong>
             </div>
 
             <div class="info-box">
                 <span>MOVES LEFT</span>
-                <strong id="movesLeft">12</strong>
+                <strong id="movesLeft" aria-label="Moves remaining">12</strong>
             </div>
 
             <div class="info-box">
                 <span>WIND STATUS</span>
-                <strong id="windStatus">Not balanced</strong>
+                <strong id="windStatus" aria-live="polite">
+                    Not balanced
+                </strong>
             </div>
         </section>
 
-        <canvas id="gameCanvas" width="960" height="540">
-            Your browser does not support HTML5 Canvas.
-        </canvas>
+        <!-- Keyboard instructions -->
+        <section class="game-instructions" aria-labelledby="instructionsTitle">
+            <h2 id="instructionsTitle">How to Play</h2>
 
-        <section class="game-controls">
-            <button id="startButton">Start Game</button>
-            <button id="restartButton">Restart</button>
+            <p>
+                Select an anemometer tower and rotate its rotor
+                to balance the wind speed across all towers.
+            </p>
+
+            <ul>
+                <li>Press 1, 2, 3 or 4 to select a tower.</li>
+                <li>Press Q to rotate the selected rotor left.</li>
+                <li>Press E to rotate the selected rotor right.</li>
+                <li>Use the mouse to select a tower.</li>
+                <li>Watch your move budget and avoid branch knots.</li>
+            </ul>
         </section>
 
-        <p id="gameMessage">
-            Select a tower and rotate its rotor to balance the wind.
-        </p>
+        <!-- Main game canvas -->
+        <section
+            class="game-screen"
+            aria-label="Bonsai Anemometer game area"
+        >
+            <canvas
+                id="gameCanvas"
+                width="960"
+                height="540"
+                role="img"
+                aria-label="Interactive game showing bonsai terraces and anemometer towers"
+                aria-describedby="canvasHelp"
+            >
+                Your browser does not support HTML5 Canvas.
+                Please use a modern browser to play this game.
+            </canvas>
 
-        <footer>
+            <p id="canvasHelp">
+                Use your keyboard to select towers and rotate their rotors.
+            </p>
+        </section>
+
+        <!-- Game controls -->
+        <section class="game-controls" aria-label="Game controls">
+            <button
+                id="startButton"
+                type="button"
+                aria-label="Start game or continue to the next level"
+            >
+                Start Game
+            </button>
+
+            <button
+                id="restartButton"
+                type="button"
+                aria-label="Restart the current level"
+            >
+                Restart
+            </button>
+        </section>
+
+        <!-- Accessible game messages -->
+        <section
+            class="game-message"
+            aria-label="Game messages"
+        >
+            <p
+                id="gameMessage"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+            >
+                Select a tower and rotate its rotor to balance the wind.
+            </p>
+        </section>
+
+        <!-- Footer -->
+        <footer class="game-footer">
             <p>G1056 - Bonsai Anemometer | Adventure Game</p>
+            <p>Balance the wind. Protect the bonsai. Complete the challenge!</p>
         </footer>
 
     </main>
 
+    <!-- Game JavaScript files -->
     <script src="js/player.js"></script>
     <script src="js/wind.js"></script>
     <script src="js/main.js"></script>
     <script src="js/effects.js"></script>
+
 </body>
 </html>
